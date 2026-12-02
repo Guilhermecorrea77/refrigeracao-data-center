@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refrigeração de data center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="bg_open.webp" as="image">
+<link rel="preload" href="atlas.webp" as="image">
+<style>
+/* VOICE everyday learning: a classroom explainer that runs like a plant's control panel
+   IDEA the operator's control room screen: one live isometric plant view filling the monitor
+   PICTURE raster isometric cutaway of DC + cooling tower / dry cooler, animated by sprites and particles
+   COLOUR steel panel ground, black ink, alarm red for heat, water blue for cold, cyan for make-up water
+   TYPE Inter Tight 600 for titles and figures + Inter for text
+   LAYOUT one screen: slim header, stage fitted to the remaining height; explore adds a scrolling side panel (wide) or a panel under the stage (phone) */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#eef1f3,#1f2327);--line:light-dark(#b4bec7,#343b42);--ink:light-dark(#0e1114,#e9edf0);--mute:light-dark(#4a555f,#a5b0ba);--hot:#e8251a;--hot2:#ff7a1a;--cold:#1f8bff;--card:light-dark(rgba(255,255,255,.9),rgba(22,25,28,.88))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+.top{flex:none;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:10px max(2vw,12px)}
+.top h1{font-size:clamp(20px,2.1vw,28px)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{font:600 14px Inter,sans-serif;color:var(--mute);background:none;border:0;border-radius:9px;min-height:38px;padding:0 13px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+.app{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:0 max(2vw,12px) 12px}
+.explore .app{grid-template-columns:minmax(0,1fr) 330px}
+.theater{min-height:0;display:flex;flex-direction:column;gap:10px}
+.box{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+.stage{position:relative;width:min(100cqw,calc(100cqh * var(--ar,1.7778)));aspect-ratio:var(--ar,1.7778);border-radius:16px;overflow:hidden;background:#e1e6ea;box-shadow:0 0 0 1px var(--line);cursor:pointer;user-select:none;container-type:inline-size}
+.explore .stage{cursor:default}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.cap{position:absolute;left:2.6%;top:4.4%;width:36%;background:var(--card);backdrop-filter:blur(6px);border-radius:14px;padding:clamp(10px,1.4cqw,18px) clamp(12px,1.6cqw,20px);color:var(--ink)}
+.cap small,.capm small{color:var(--mute);font-size:13px;font-weight:600}
+.cap h2{font-size:clamp(18px,2.3cqw,30px);margin:4px 0 8px}
+.cap p{margin:0;font-size:clamp(13px,1.35cqw,17px)}
+.capm h2{font-size:20px;margin:2px 0 6px}
+.capm p{margin:0;font-size:15px}
+.cap .btn,.capm .btn{margin-top:10px}
+.capm{display:none;background:var(--panel);border-radius:14px;padding:12px 14px;overflow:auto;flex:1;min-height:0}
+.lab{position:absolute;transform:translate(-50%,-50%);pointer-events:none;transition:opacity .35s;opacity:0}
+.lab.on{opacity:1}
+.lab i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px rgba(255,255,255,.85)}
+.lab b{position:absolute;white-space:nowrap;font:600 clamp(11px,1.15cqw,15px)/1.2 Inter,sans-serif;background:#0e1114;color:#fff;padding:5px 9px;border-radius:8px}
+.lab[data-s=r] b{left:12px;top:-12px}.lab[data-s=l] b{right:12px;top:-12px}.lab[data-s=t] b{left:-40px;bottom:12px}.lab[data-s=b] b{left:-40px;top:12px}
+.lab.t b{background:#fff;color:#0e1114;box-shadow:0 0 0 1px #b4bec7}
+.lab.t i{display:none}
+.lab.hot b{background:var(--hot)}.lab.cold b{background:var(--cold)}.lab.mk b{background:#0b88b3}
+.thermo{position:absolute;left:2.6%;bottom:5%;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:8px 12px;font:600 13px Inter,sans-serif;color:var(--ink)}
+.thermo .bar{width:110px;height:10px;border-radius:6px;background:linear-gradient(90deg,var(--cold),#9fb3c4 50%,var(--hot));position:relative}
+.thermo .bar span{position:absolute;top:-4px;width:6px;height:18px;border-radius:3px;background:var(--ink);transform:translateX(-50%)}
+.fsb{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:12px;border:0;background:var(--card);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font:600 15px Inter,sans-serif;color:#4a555f;background:#e1e6ea;transition:opacity .4s}
+.pnav{flex:none;display:flex;align-items:center;gap:12px}
+.dots{display:flex;gap:6px;flex:1;justify-content:center}
+.dots button{width:28px;height:30px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.dots button::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dots button.c::after{background:#7d8892}
+.dots button[aria-current=true]::after{background:var(--ink);width:22px;border-radius:5px}
+.dots .sep{width:2px;height:16px;background:var(--line);margin:7px 4px;flex:none}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px}
+.ab{display:inline-flex;align-items:center;gap:6px}
+.panel{display:none;min-height:0;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.explore .panel{display:block}
+.explore .pnav,.explore .cap,.explore .capm{display:none!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{font:500 13px Inter,sans-serif;border:1px solid var(--line);background:none;color:var(--ink);border-radius:20px;min-height:32px;padding:0 9px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sl{display:block;margin-bottom:4px}
+.sl div{display:flex;justify-content:space-between;font-weight:500;font-size:14px}
+.sl output{font:600 15px "Inter Tight",sans-serif;white-space:nowrap}
+input[type=range]{width:100%;height:32px;margin:0;background:none;-webkit-appearance:none;appearance:none}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ink) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ink) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--panel);border:3px solid var(--ink);margin-top:-8px}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--panel);border:3px solid var(--ink)}
+.big{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.big .n{font:700 34px/1 "Inter Tight",sans-serif;letter-spacing:-.02em}
+.big .u{font-weight:500;font-size:15px}
+.big small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.kp div{background:var(--bg);border-radius:10px;padding:6px 9px}
+.kp b{display:block;font:600 18px "Inter Tight",sans-serif;white-space:nowrap}
+.kp span{font-size:12.5px;color:var(--mute);line-height:1.2;display:block}
+.cmp h4{margin:8px 0 4px;font:600 14px Inter,sans-serif}
+.row{display:grid;grid-template-columns:58px minmax(0,1fr) 84px;align-items:center;gap:8px;font-size:13px;margin-bottom:3px}
+.row .tr{height:12px;background:var(--bg);border-radius:4px;overflow:hidden}
+.row .tr span{display:block;height:100%;border-radius:4px;transition:width .4s}
+.row output{text-align:right;font-weight:600;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+dialog{border:0;border-radius:18px;padding:0;max-width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgba(10,14,18,.55)}
+.dlg{padding:22px 24px;display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.dlg header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dlg h2{font-size:28px}
+.dlg h3{font-size:18px;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.dlg h3 i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.dlg p,.dlg li{font-size:15px;margin:0}
+.dlg ul{padding-left:18px;margin:6px 0 0}
+.dlg .full{grid-column:1/-1}
+.dlg a{color:inherit}
+.theater:fullscreen{background:#0e1114;padding:16px}
+.fs-on .theater{position:fixed;inset:0;z-index:9;background:#0e1114;padding:16px}
+.theater:fullscreen .pnav .btn,.fs-on .pnav .btn{background:#1f2327;color:#e9edf0;border-color:#343b42}
+@media(max-width:1000px){.explore .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.explore .box{flex:none;height:calc((100vw - 2*max(2vw,12px))/var(--ar,1.7778))}}
+@media(max-width:760px){.cap{display:none}.capm{display:block}.box{flex:none;height:calc((100vw - 2*max(2vw,12px))/var(--ar,1.7778))}.lab:not(.t){display:none}.thermo{display:none}.stage{border-radius:12px}.fsb{width:36px;height:36px;right:8px;top:8px}.pnav .btn{padding:0 12px}.dlg{grid-template-columns:minmax(0,1fr);padding:18px}.sh{display:none}.top{padding-block:8px}}
+@media(max-width:520px){.lab{display:none}.dots{visibility:hidden}.seg button{padding:0 8px;font-size:13px}.ctl{gap:6px;flex-wrap:nowrap}.ab{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){.lab{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Como se resfria um data center</h1>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Modo">
+      <button id="mPres" aria-pressed="true">Apresentar</button>
+      <button id="mExp" aria-pressed="false">Explorar</button>
+    </div>
+    <div class="seg" role="group" aria-label="Circuito">
+      <button id="cOpen" aria-pressed="true"><span class="sh">Circuito </span>aberto</button>
+      <button id="cClosed" aria-pressed="false"><span class="sh">Circuito </span>fechado</button>
+    </div>
+    <button class="btn sm ab" id="about" aria-label="Saiba mais"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6v.5"/></svg><span class="sh">Saiba mais</span></button>
+  </div>
+</header>
+
+<main class="app">
+  <section class="theater" id="theater" aria-label="Animação do sistema de refrigeração">
+    <div class="box">
+      <div class="stage" id="stage">
+        <canvas id="cv" aria-hidden="true"></canvas>
+        <div id="labs"></div>
+        <div class="cap" id="cap" aria-live="polite"><small id="capK"></small><h2 id="capT"></h2><p id="capP"></p><div id="capX"></div></div>
+        <div class="thermo" id="thermo">Data center <div class="bar"><span id="thv" style="left:90%"></span></div><span id="tht">quente</span></div>
+        <button class="fsb" id="fsb" aria-label="Tela cheia" title="Tela cheia (F)"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button>
+        <div class="loading" id="loading">Carregando ilustrações…</div>
+      </div>
+    </div>
+    <div class="capm" id="capm"><small id="capK2"></small><h2 id="capT2"></h2><p id="capP2"></p><div id="capX2"></div></div>
+    <nav class="pnav" aria-label="Passos">
+      <button class="btn" id="prev">Voltar</button>
+      <div class="dots" id="dots"></div>
+      <button class="btn pri" id="next">Avançar</button>
+    </nav>
+  </section>
+
+  <aside class="panel" id="panel" aria-label="Simulador">
+    <div class="chips" id="pre"></div>
+    <label class="sl"><div>Potência dos servidores <output id="oLoad"></output></div><input type="range" id="load" min="1" max="100" step="1" value="20"></label>
+    <label class="sl"><div>Temperatura externa <output id="oT"></output></div><input type="range" id="temp" min="0" max="45" step="1" value="30"></label>
+    <label class="sl"><div>Umidade relativa <output id="oRH"></output></div><input type="range" id="rh" min="10" max="95" step="5" value="60"></label>
+    <div class="big"><div><span class="n" id="bigN"></span> <span class="u" id="bigU"></span></div><small id="bigS"></small></div>
+    <div class="kp">
+      <div><b id="kPue"></b><span>PUE estimado</span></div>
+      <div><b id="kCool"></b><span>refrigeração por dia</span></div>
+      <div><b id="kRet"></b><span>volta aos racks</span></div>
+    </div>
+    <div class="cmp">
+      <h4>Água por dia, mesmo clima</h4>
+      <div class="row"><span>Aberto</span><div class="tr"><span id="bWO" style="background:var(--cold)"></span></div><output id="vWO"></output></div>
+      <div class="row"><span>Fechado</span><div class="tr"><span id="bWC" style="background:var(--cold)"></span></div><output id="vWC"></output></div>
+      <h4>Energia da refrigeração por dia</h4>
+      <div class="row"><span>Aberto</span><div class="tr"><span id="bEO" style="background:var(--hot2)"></span></div><output id="vEO"></output></div>
+      <div class="row"><span>Fechado</span><div class="tr"><span id="bEC" style="background:var(--hot2)"></span></div><output id="vEC"></output></div>
+    </div>
+    <p class="note" id="cmpN"></p>
+  </aside>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgT"><div class="dlg">
+  <header><h2 id="dlgT">A troca entre água e energia</h2><button class="btn sm" id="dlgX">Fechar</button></header>
+  <div>
+    <h3><i style="background:var(--cold)"></i>Circuito aberto</h3>
+    <p>A água encosta no ar dentro da torre e parte dela evapora. É o jeito mais eficiente de tirar calor, por isso gasta pouca energia.</p>
+    <ul><li>Consome muita água: evaporação mais a purga de sais</li><li>Funciona melhor em clima seco</li><li>Custa menos para construir</li></ul>
+  </div>
+  <div>
+    <h3><i style="background:var(--hot2)"></i>Circuito fechado</h3>
+    <p>O fluido fica lacrado em tubos e troca calor com o ar como um radiador. A água quase não é consumida.</p>
+    <ul><li>Consumo de água perto de zero</li><li>Gasta mais energia nos dias quentes</li><li>Mais caro: muito cobre e alumínio nas serpentinas</li></ul>
+  </div>
+  <div>
+    <h3><i style="background:#7d8892"></i>Na prática</h3>
+    <p>Muitos projetos misturam os dois: resfriadores secos com borrifo de água só nos dias mais quentes (sistemas adiabáticos ou híbridos). Com bom projeto, o resfriamento seco chega perto da eficiência do evaporativo em boa parte dos climas.</p>
+  </div>
+  <div class="full">
+    <h3>Como o simulador calcula</h3>
+    <ul>
+      <li>Torre aberta: a água sai cerca de 4 °C acima da temperatura de bulbo úmido (fórmula de Stull). Resfriador seco: cerca de 6 °C acima da temperatura do ar.</li>
+      <li>Se a água volta acima de 24 °C, entra um compressor (chiller) que gasta mais energia; acima de 34 °C ele trabalha o tempo todo.</li>
+      <li>PUE (energia total do prédio dividida pela energia dos servidores) = 1 + 0,08 de outras perdas + ventiladores e bombas + chiller.</li>
+      <li>Água evaporada: 1 kWh de calor evapora cerca de 1,5 L (calor latente de 2,42 MJ/kg). Soma-se a purga com 5 ciclos de concentração (+25%).</li>
+      <li>Comparações: cerca de 150 L de água por pessoa por dia, média brasileira aproximada.</li>
+      <li>Referências de mercado: sites evaporativos da Equinix com 1,41 L/kWh em 2025; resfriamento evaporativo chega a cerca de 2,5 L/kWh.</li>
+    </ul>
+    <p style="margin-top:10px">Fontes: <a href="https://intelligence.uptimeinstitute.com/resource/dry-cooling-energy-performance-can-rival-evaporative-cooling">Uptime Institute, 2026</a> · <a href="https://en.wikipedia.org/wiki/Water_usage_effectiveness">Water usage effectiveness</a> · <a href="https://www.energy.gov/cmei/femp/cooling-water-efficiency-opportunities-federal-data-centers">US DOE / FEMP</a> · <a href="https://datacenterknowledge.com/cooling/can-evaporative-cooling-in-data-centers-still-make-sense-">Data Center Knowledge</a>. Slides originais: GloboNews, Cidades e Soluções.</p>
+  </div>
+</div></dialog>
+
+<script>
+{
+const G = {"open": {"pipes": {"hot": [[732.25, 525.5], [799.75, 564.5], [799.75, 447.5], [901.0, 389.0]], "cold": [[901.0, 591.8], [743.5, 682.8], [676.0, 643.8]], "makeup": [[1666.0, 953.2], [1126.0, 641.2]]}}, "closed": {"pipes": {"hot": [[732.25, 525.5], [790.75, 559.3], [914.5, 487.8]], "cold": [[914.5, 555.4], [734.5, 659.4], [676.0, 625.6]]}}, "sprites": {"frames": {"fan": [[0, 0, 330, 204], [332, 0, 330, 204], [664, 0, 330, 204], [996, 0, 330, 204], [1328, 0, 330, 204], [1660, 0, 330, 204], [0, 206, 330, 204], [332, 206, 330, 204], [664, 206, 330, 204], [996, 206, 330, 204]], "led": [[0, 412, 1194, 1006], [0, 1420, 1194, 1006], [0, 2428, 1194, 1006], [0, 3436, 1194, 1006]], "hot": [[0, 4444, 1194, 1006]], "cool": [[0, 5452, 1194, 1006]], "steam": [[1196, 5452, 320, 360], [1518, 5452, 320, 360], [0, 6460, 320, 360], [322, 6460, 320, 360], [644, 6460, 320, 360], [966, 6460, 320, 360], [1288, 6460, 320, 360], [1610, 6460, 320, 360], [0, 6822, 320, 360], [322, 6822, 320, 360], [644, 6822, 320, 360], [966, 6822, 320, 360]]}, "fan": {"box": [975.72, 266.3, 165.55, 102.41], "r": 2.35, "c": [1058.5, 317.5]}, "dc": [242, 290, 597, 503], "steam": {"w": 320, "h": 360, "scale": 1}}, "faces": {"dcL": [22.5, 13.0, 0, 26.0, 361.0, 454.0], "tower": [22.5, 13.0, 0, 26.0, 878.5, 350.0], "cooler": [22.5, 13.0, 0, 26.0, 901.0, 454.0]}, "racks": [[0.6, 2.0], [2.85, 2.0], [5.1, 2.0], [7.35, 2.0]], "nozzles": [1.2, 2.6, 4.0, 5.4, 6.8], "coil": [[0.6, 1.0], [9.2, 1.0], [9.267, 1.009], [9.33, 1.035], [9.384, 1.076], [9.425, 1.13], [9.451, 1.193], [9.46, 1.26], [9.451, 1.327], [9.425, 1.39], [9.384, 1.444], [9.33, 1.485], [9.267, 1.511], [9.2, 1.52], [1.2, 1.52], [1.133, 1.529], [1.07, 1.555], [1.016, 1.596], [0.975, 1.65], [0.949, 1.713], [0.94, 1.78], [0.949, 1.847], [0.975, 1.91], [1.016, 1.964], [1.07, 2.005], [1.133, 2.031], [1.2, 2.04], [9.2, 2.04], [9.267, 2.049], [9.33, 2.075], [9.384, 2.116], [9.425, 2.17], [9.451, 2.233], [9.46, 2.3], [9.451, 2.367], [9.425, 2.43], [9.384, 2.484], [9.33, 2.525], [9.267, 2.551], [9.2, 2.56], [1.2, 2.56], [1.133, 2.569], [1.07, 2.595], [1.016, 2.636], [0.975, 2.69], [0.949, 2.753], [0.94, 2.82], [0.949, 2.887], [0.975, 2.95], [1.016, 3.004], [1.07, 3.045], [1.133, 3.071], [1.2, 3.08], [9.2, 3.08], [9.267, 3.089], [9.33, 3.115], [9.384, 3.156], [9.425, 3.21], [9.451, 3.273], [9.46, 3.34], [9.451, 3.407], [9.425, 3.47], [9.384, 3.524], [9.33, 3.565], [9.267, 3.591], [9.2, 3.6], [0.6, 3.6]], "fansClosed": [[1024.75, 435.8, 1.06], [1081.0, 468.3, 1.06], [1137.25, 500.8, 1.06]], "stackTop": [1058.5, 313.6], "louver": {"a": [1058.5, 607.4], "b": [1238.5, 503.4], "c": [1058.5, 669.8]}, "anchors": {"dc": [473.5, 643.8], "hot": [799.8, 499.5], "nozzles": [968.5, 435.8], "fill": [1051.3, 564.2], "fan": [1058.5, 305.8], "steam": [1058.5, 194.0], "basin": [1051.3, 673.4], "cold": [743.5, 682.8], "makeup": [1283.5, 732.2], "louver": [1182.2, 587.9], "coil": [1119.2, 639.9], "fans": [1137.2, 496.9], "air": [1081.0, 337.0], "coldC": [734.5, 659.4], "hotC": [847.0, 526.8]}};
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const nf = d => new Intl.NumberFormat('pt-BR', {maximumFractionDigits: d, minimumFractionDigits: d});
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- modelo ---------- */
+function wetBulb(T, RH) {
+  return T * Math.atan(0.151977 * Math.sqrt(RH + 8.313659)) + Math.atan(T + RH) - Math.atan(RH - 1.676331)
+    + 0.00391838 * Math.pow(RH, 1.5) * Math.atan(0.023101 * RH) - 4.686035;
+}
+function model(load, T, RH) {
+  const twb = wetBulb(T, RH), ch = t => clamp((t - 24) / 10, 0, 1);
+  const o = {tcold: twb + 4}, c = {tcold: T + 6};
+  o.ch = ch(o.tcold); c.ch = ch(c.tcold);
+  o.pue = 1.08 + 0.04 + 0.25 * o.ch;
+  c.pue = 1.08 + 0.06 * (1 + Math.max(0, T - 15) / 15) + 0.25 * c.ch;
+  const evap = clamp(0.55 + 0.012 * T, 0.55, 0.95);
+  o.wue = 3.6 / 2.42 * evap * 1.25 * (o.pue - 0.08);
+  c.wue = 0.004;
+  const kwh = load * 1000 * 24;
+  for (const m of [o, c]) { m.water = kwh * m.wue; m.cool = load * 24 * (m.pue - 1); }
+  return {o, c, evap, twb};
+}
+function litros(L) {
+  if (L >= 1e6) return [nf(L >= 1e7 ? 0 : 1).format(L / 1e6), L >= 2e6 ? 'milhões de litros' : 'milhão de litros'];
+  if (L >= 1e3) return [nf(0).format(L / 1e3), 'mil litros'];
+  return [nf(0).format(L), 'litros'];
+}
+const lShort = L => { const [n, u] = litros(L); return n + ' ' + u.replace('milhões de litros', 'mi L').replace('milhão de litros', 'mi L').replace('mil litros', 'mil L').replace('litros', 'L'); };
+
+/* ---------- passos ---------- */
+const D = model(20, 30, 60);
+const S = [
+ {c:'open', t:'Os servidores geram calor', p:'Praticamente toda a energia que os servidores consomem vira calor. Se ele não sai, os equipamentos desligam para se proteger.', f:'dc', L:['dc'], v:{heat:1,cool:0,wisp:1,fan:.15}},
+ {c:'open', t:'A água aquecida sai do data center', p:'A água passa pelos trocadores de calor junto aos racks, esquenta e é bombeada até o topo da torre de resfriamento.', f:'hot', L:['dc','hot'], v:{heat:1,wisp:1,hot:1,spray:.5,fan:.3}},
+ {c:'open', t:'Spray, colmeia e ventilador', p:'Bicos espalham a água sobre o enchimento, uma colmeia que aumenta a área de contato. O ventilador no topo puxa ar pelas venezianas laterais.', f:'tower', L:['nozzles','fill','fan','louver'], v:{heat:1,wisp:1,hot:1,spray:1,rain:1,fill:1,fan:1,air:1}},
+ {c:'open', t:'A evaporação leva o calor embora', p:'Uma parte da água evapora e carrega o calor para a atmosfera. Cada kWh de calor removido assim gasta cerca de 1,5 litro de água.', f:'steam', L:['steam','fan'], v:{heat:1,wisp:1,hot:1,spray:1,rain:1,fill:1,fan:1,air:1,steam:1}},
+ {c:'open', t:'A água fria volta e o DC é resfriado', p:'O restante cai na bacia mais frio e volta aos racks. Como a evaporação resfria muito, gasta-se menos energia.', f:'cold', L:['basin','cold','dc'], v:{heat:0,cool:1,wisp:.5,hot:1,spray:1,rain:1,fill:1,fan:1,air:1,steam:1,cold:1}},
+ {c:'open', t:'É preciso repor água constantemente', p:`Repõe-se o que evapora e o que é descartado na purga, que evita o acúmulo de sais. No simulador, um DC de 20 MW num dia de 30 °C gasta cerca de ${lShort(D.o.water).replace(' L',' litros')} por dia.`, f:'makeup', L:['makeup','steam'], v:{heat:0,cool:1,wisp:.5,hot:1,spray:1,rain:1,fill:1,fan:1,air:1,steam:1,cold:1,mk:1}},
+ {c:'closed', t:'Os servidores geram calor', p:'Mesmo ponto de partida: os racks esquentam e o calor precisa sair do prédio.', f:'dc', L:['dc'], v:{heat:1,wisp:1,fan:.15}},
+ {c:'closed', t:'O fluido quente sai do DC', p:'Água com glicol circula em tubos lacrados, sem contato com o ar, até o resfriador seco (dry cooler).', f:'hotC', L:['dc','hotC'], v:{heat:1,wisp:1,hot:1,coil:.25,fan:.3}},
+ {c:'closed', t:'Serpentina e ventiladores', p:'O fluido percorre uma serpentina cheia de aletas. Os ventiladores sopram ar através dela e jogam o calor para cima, como o radiador de um carro.', f:'cooler', L:['coil','fans','air'], v:{heat:1,wisp:1,hot:1,coil:1,fan:1,air:1}},
+ {c:'closed', t:'O fluido resfriado retorna', p:'O mesmo fluido volta aos racks. Nada evapora: depois de cheio, o circuito praticamente não consome água.', f:'coldC', L:['coldC','dc'], v:{heat:0,cool:1,wisp:.5,hot:1,coil:1,fan:1,air:1,cold:1}},
+ {c:'closed', t:'O preço é energia', p:'O ar só resfria o fluido até alguns graus acima da temperatura externa. Em dias quentes, ventiladores e compressores trabalham mais e o consumo de energia sobe.', f:'fans', L:['fans','air'], v:{heat:.25,cool:.8,wisp:.6,hot:1,coil:1,fan:1.6,air:1.5,cold:1}},
+ {c:'closed', t:'Aberto × fechado', p:`Num data center de 20 MW, num dia de 30 °C e 60% de umidade: o aberto gasta cerca de ${lShort(D.o.water).replace(' L',' litros')} de água por dia com PUE ${nf(2).format(D.o.pue)}; o fechado, quase nada de água com PUE ${nf(2).format(D.c.pue)}.`, f:null, L:[], x:true, v:{heat:0,cool:1,wisp:.5,hot:1,coil:1,fan:1,air:1,cold:1}},
+];
+const A = G.anchors;
+const FOC = {dc:[560,560,300,230], hot:[840,470,230,200], tower:[1050,500,300,280], steam:[1060,220,300,240], cold:[820,600,380,240], makeup:[1240,700,330,230], hotC:[800,520,240,190], cooler:[1080,520,300,240], coldC:[820,600,360,240], fans:[1080,400,330,260]};
+const LAB = {
+  dc:{a:'dc',t:'Servidores geram calor',s:'l',k:'hot'}, hot:{a:'hot',t:'Água aquecida sai do DC',s:'t',k:'hot'},
+  nozzles:{a:'nozzles',t:'Bicos de spray',s:'t'}, fill:{a:'fill',t:'Enchimento (colmeia)',s:'r'}, fan:{a:'fan',t:'Ventilador puxa o ar',s:'r'},
+  louver:{a:'louver',t:'Entrada de ar',s:'b'}, steam:{a:'steam',t:'Evaporação',s:'r'}, basin:{a:'basin',t:'Bacia de água fria',s:'r',k:'cold'},
+  cold:{a:'cold',t:'Água resfriada volta',s:'b',k:'cold'}, makeup:{a:'makeup',t:'Repor constantemente',s:'b',k:'mk'},
+  hotC:{a:'hotC',t:'Fluido quente sai do DC',s:'t',k:'hot'}, coil:{a:'coil',t:'Serpentina com aletas',s:'r'},
+  fans:{a:'fans',t:'Ventiladores',s:'r'}, air:{a:'air',t:'Ar quente sobe',s:'r',k:'hot'}, coldC:{a:'coldC',t:'Fluido resfriado retorna',s:'b',k:'cold'},
+  tH:{a:'hot',t:'',s:'t',tp:1}, tC:{a:'cold',t:'',s:'b',tp:1}, tHC:{a:'hotC',t:'',s:'t',tp:1}, tCC:{a:'coldC',t:'',s:'b',tp:1},
+};
+const EXP = {open:['dc','nozzles','fill','fan','steam','makeup','tH','tC'], closed:['dc','coil','fans','air','tHC','tCC']};
+const labs = $('labs');
+labs.innerHTML = Object.entries(LAB).map(([id, l]) => `<div class="lab ${l.k || ''} ${l.tp ? 't' : ''}" id="L_${id}" data-s="${l.s}" style="left:${A[l.a][0] / 16}%;top:${A[l.a][1] / 9}%"><i></i><b>${l.t}</b></div>`).join('');
+
+/* ---------- estado ---------- */
+const st = {mode:'pres', circ:'open', step:0, load:20, T:30, RH:60, focus:null, spot:0};
+const KEYS = ['heat','cool','wisp','hot','spray','rain','fill','fan','air','steam','cold','mk','coil'];
+const cur = Object.fromEntries(KEYS.map(k => [k, 0])), tgt = {...cur};
+let foc = [800, 450, 900, 600];
+
+function setTargets() {
+  KEYS.forEach(k => tgt[k] = 0);
+  if (st.mode === 'pres') {
+    Object.assign(tgt, S[st.step].v);
+  } else {
+    const m = model(st.load, st.T, st.RH), n = st.load / 100;
+    const mm = st.circ === 'open' ? m.o : m.c;
+    Object.assign(tgt, {heat:.12 + .3 * mm.ch, cool:.75, wisp:.3 + .7 * n, hot:.6 + .4 * n, cold:1, mk:1, coil:1,
+      spray:.35 + .65 * n, rain:.35 + .65 * n, fill:1, air:.4 + .9 * n * (1 + mm.ch),
+      fan:(.35 + .9 * n) * (st.circ === 'closed' ? 1 + Math.max(0, st.T - 15) / 25 : 1),
+      steam:clamp(.15 + 1.3 * n * m.evap, 0, 1.2)});
+  }
+}
+
+/* ---------- UI ---------- */
+const dots = $('dots');
+dots.innerHTML = S.map((s, i) => (i === 6 ? '<span class="sep"></span>' : '') + `<button aria-label="Passo ${i + 1}: ${s.t}" class="${s.c === 'closed' ? 'c' : ''}" data-i="${i}"></button>`).join('');
+function renderStep() {
+  const s = S[st.step], n = S.filter(x => x.c === s.c).length, k = S.filter((x, i) => x.c === s.c && i <= st.step).length;
+  const kk = (s.c === 'open' ? 'Circuito aberto' : 'Circuito fechado') + ', passo ' + k + ' de ' + n;
+  const x = s.x ? '<button class="btn pri" data-go="exp">Abrir o simulador</button>' : '';
+  for (const sfx of ['', '2']) { $('capK' + sfx).textContent = kk; $('capT' + sfx).textContent = s.t; $('capP' + sfx).textContent = s.p; $('capX' + sfx).innerHTML = x; }
+  [...dots.querySelectorAll('button')].forEach(b => b.setAttribute('aria-current', +b.dataset.i === st.step));
+  $('prev').disabled = st.step === 0; $('next').textContent = st.step === S.length - 1 ? 'Recomeçar' : 'Avançar';
+  setCirc(s.c, true);
+  st.focus = s.f ? FOC[s.f] : null;
+  showLabels(s.L);
+  setTargets();
+}
+function showLabels(list) { document.querySelectorAll('.lab').forEach(el => el.classList.toggle('on', list.includes(el.id.slice(2)))); }
+function setCirc(c, fromStep) {
+  st.circ = c;
+  $('cOpen').setAttribute('aria-pressed', c === 'open'); $('cClosed').setAttribute('aria-pressed', c === 'closed');
+  if (!fromStep && st.mode === 'pres') { st.step = S.findIndex(s => s.c === c); renderStep(); }
+  if (st.mode === 'exp') { showLabels(EXP[c]); setTargets(); updSim(); }
+}
+function setMode(m) {
+  st.mode = m; document.body.classList.toggle('explore', m === 'exp');
+  $('mPres').setAttribute('aria-pressed', m === 'pres'); $('mExp').setAttribute('aria-pressed', m === 'exp');
+  if (m === 'pres') renderStep(); else { st.focus = null; setCirc(st.circ); }
+  try { localStorage.setItem('dcMode', m); } catch (e) {}
+  requestAnimationFrame(size);
+}
+function go(d) { st.step = (st.step + d + S.length) % S.length; renderStep(); }
+
+const PRE = [['Dia ameno', 20, 60], ['Verão úmido', 32, 75], ['Calor seco', 40, 15], ['Inverno', 8, 70]];
+$('pre').innerHTML = PRE.map((p, i) => `<button class="chip" data-p="${i}" aria-pressed="false">${p[0]}</button>`).join('');
+function updSim() {
+  const m = model(st.load, st.T, st.RH), mm = st.circ === 'open' ? m.o : m.c;
+  $('oLoad').textContent = st.load + ' MW'; $('oT').textContent = st.T + ' °C'; $('oRH').textContent = st.RH + ' %';
+  for (const [id, v, a, b] of [['load', st.load, 1, 100], ['temp', st.T, 0, 45], ['rh', st.RH, 10, 95]]) $(id).style.setProperty('--p', ((v - a) / (b - a) * 100) + '%');
+  const [n, u] = litros(mm.water);
+  $('bigN').textContent = st.circ === 'open' ? n : '≈ 0'; $('bigU').textContent = st.circ === 'open' ? u + ' de água por dia' : 'litros de água por dia';
+  $('bigS').textContent = st.circ === 'open' ? `≈ consumo diário de ${nf(0).format(mm.water / 150)} pessoas` : 'Só a reposição de vazamentos depois do enchimento inicial';
+  $('kPue').textContent = nf(2).format(mm.pue);
+  $('kCool').textContent = nf(mm.cool < 10 ? 1 : 0).format(mm.cool) + ' MWh';
+  $('kRet').textContent = nf(0).format(mm.tcold) + ' °C';
+  const wMax = Math.max(m.o.water, 1), eMax = Math.max(m.o.cool, m.c.cool);
+  $('bWO').style.width = '100%'; $('bWC').style.width = (m.c.water / wMax * 100) + '%';
+  $('vWO').textContent = lShort(m.o.water); $('vWC').textContent = '≈ 0';
+  $('bEO').style.width = (m.o.cool / eMax * 100) + '%'; $('bEC').style.width = (m.c.cool / eMax * 100) + '%';
+  $('vEO').textContent = nf(1).format(m.o.cool) + ' MWh'; $('vEC').textContent = nf(1).format(m.c.cool) + ' MWh';
+  const hotT = nf(0).format(mm.tcold + 10) + ' °C', coldT = nf(0).format(mm.tcold) + ' °C';
+  $('L_tH').querySelector('b').textContent = 'Sai a ' + hotT; $('L_tC').querySelector('b').textContent = 'Volta a ' + coldT;
+  $('L_tHC').querySelector('b').textContent = 'Sai a ' + hotT; $('L_tCC').querySelector('b').textContent = 'Volta a ' + coldT;
+  document.querySelectorAll('.chip').forEach(c => { const p = PRE[c.dataset.p]; c.setAttribute('aria-pressed', p[1] === st.T && p[2] === st.RH); });
+  const dW = m.o.water, dE = m.c.cool - m.o.cool;
+  $('cmpN').textContent = `Neste clima, o fechado economiza ${lShort(dW)} de água por dia e gasta ${nf(1).format(Math.max(0, dE))} MWh a mais de energia. Estimativa didática: os números reais variam com o projeto e a operação.`;
+  setTargets();
+}
+
+$('mPres').onclick = () => setMode('pres'); $('mExp').onclick = () => setMode('exp');
+$('cOpen').onclick = () => setCirc('open'); $('cClosed').onclick = () => setCirc('closed');
+$('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
+dots.onclick = e => { const b = e.target.closest('button'); if (b) { st.step = +b.dataset.i; renderStep(); } };
+document.addEventListener('click', e => { if (e.target.closest('[data-go=exp]')) { e.stopPropagation(); setMode('exp'); } }, true);
+$('stage').onclick = e => { if (st.mode === 'pres' && !e.target.closest('button')) go(1); };
+for (const [id, k] of [['load', 'load'], ['temp', 'T'], ['rh', 'RH']]) $(id).oninput = e => { st[k] = +e.target.value; updSim(); };
+$('pre').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; const p = PRE[b.dataset.p]; st.T = p[1]; st.RH = p[2]; $('temp').value = st.T; $('rh').value = st.RH; updSim(); };
+const th = $('theater');
+const dlg = $('dlg');
+$('about').onclick = () => { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } };
+$('dlgX').onclick = () => dlg.close();
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+$('fsb').onclick = async e => {
+  e.stopPropagation();
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else await th.requestFullscreen(); }
+  catch (err) { document.body.classList.toggle('fs-on'); }
+  setTimeout(size, 120);
+};
+document.addEventListener('fullscreenchange', () => setTimeout(size, 60));
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input') || dlg.open) return;
+  if (st.mode === 'pres' && ['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(1); }
+  if (st.mode === 'pres' && ['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); }
+  if (e.key === 'f' || e.key === 'F') $('fsb').click();
+  if (e.key === 'Escape') document.body.classList.remove('fs-on');
+});
+
+/* ---------- canvas ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+const off = document.createElement('canvas'), octx = off.getContext('2d');
+let k = 1, dpr = 1, V = [0, 0, 1600, 900];
+function size() {
+  const nv = innerWidth < 620 && !document.fullscreenElement ? [300, 110, 1150, 760] : [0, 0, 1600, 900];
+  if (nv[2] !== V[2]) { V = nv; document.documentElement.style.setProperty('--ar', (V[2] / V[3]).toFixed(4)); placeLabs(); }
+  const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = off.width = Math.round(r.width * dpr); cv.height = off.height = Math.round(r.height * dpr); k = r.width / V[2];
+}
+const ro = new ResizeObserver(size); ro.observe($('stage'));
+function placeLabs() { for (const [id, l] of Object.entries(LAB)) { const el = $('L_' + id); el.style.left = ((A[l.a][0] - V[0]) / V[2] * 100) + '%'; el.style.top = ((A[l.a][1] - V[1]) / V[3] * 100) + '%'; } }
+
+const img = {}; let loaded = 0;
+['bg_open', 'bg_closed', 'atlas'].forEach(n => {
+  const im = new Image(); im.onload = () => { loaded++; $('loading').textContent = `Carregando ilustrações… ${loaded} de 3`; if (loaded === 3) { $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 450); } };
+  im.src = n + '.webp'; img[n] = im;
+});
+
+const FR = G.sprites.frames;
+function spr(name, i, dx, dy, dw, dh, a = 1) {
+  const f = FR[name][i % FR[name].length]; if (a <= 0.003) return;
+  ctx.globalAlpha = clamp(a, 0, 1); ctx.drawImage(img.atlas, f[0], f[1], f[2], f[3], dx, dy, dw ?? f[2] / 2, dh ?? f[3] / 2); ctx.globalAlpha = 1;
+}
+const M = (m, u, v) => [m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5]];
+const P = (x, y, z) => [766 + (x - y) * 22.5, 350 + (x + y) * 13 - z * 26];
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function polyPath(p) { ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); }
+
+function fluid(p, col, a, t, w = 9, sp = 40) {
+  if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); ctx.lineJoin = ctx.lineCap = 'round';
+  polyPath(p); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+  ctx.setLineDash([10, 18]); ctx.lineDashOffset = -t * sp; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
+}
+function mix(a, b, t) { return `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], t))).join(',')})`; }
+const HOT = [255, 75, 43], COLD = [31, 139, 255], MID = [182, 110, 214];
+function coilFluid(t, a) {
+  if (a <= 0.01) return;
+  const m = G.faces.cooler, p = G.coil.map(q => M(m, q[0], q[1]));
+  const n = p.length - 1, reach = Math.ceil(n * clamp(a, 0, 1));
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 4.6;
+  for (let i = 0; i < reach; i++) {
+    const f = i / n, c = cur.coil >= .9 ? (f < .5 ? mix(HOT, MID, f * 2) : mix(MID, COLD, (f - .5) * 2)) : mix(HOT, MID, f * .6);
+    ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(...p[i]); ctx.lineTo(...p[i + 1]); ctx.stroke();
+  }
+  polyPath(p.slice(0, reach + 1)); ctx.setLineDash([6, 14]); ctx.lineDashOffset = -t * 30; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.restore();
+}
+function wisps(t, a) {
+  if (a <= 0.01) return;
+  const m = G.faces.dcL, hc = cur.heat, col = mix([127, 208, 255], [255, 140, 50], clamp(hc, 0, 1));
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = 'round';
+  G.racks.forEach(([ru, rw], r) => {
+    for (let j = 0; j < 4; j++) {
+      const ph = (t * .35 + rnd(r * 9 + j)) % 1, u = ru + .35 + rnd(r * 3 + j * 7) * (rw - .7), v = 4.3 - ph * 3.4;
+      ctx.globalAlpha = Math.sin(Math.PI * ph) * a * .95;
+      const [x, y] = M(m, u, v), [x2, y2] = M(m, u, v + .35);
+      ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.moveTo(x - 5, y + 6); ctx.lineTo(x, y); ctx.lineTo(x + 5, y + 6); ctx.stroke();
+    }
+  });
+  ctx.restore();
+}
+function tower(t) {
+  const m = G.faces.tower;
+  ctx.save();
+  if (cur.fill > .01) {
+    const v = 3.2 + ((t * .5) % 1) * 2.0, q = [M(m, .32, v), M(m, 7.68, v), M(m, 7.68, v + .4), M(m, .32, v + .4)];
+    polyPath(q); ctx.closePath(); ctx.fillStyle = `rgba(180,225,255,${.18 * cur.fill})`; ctx.fill();
+  }
+  if (cur.spray > .01) {
+    ctx.fillStyle = '#e4f4ff'; const N = 26;
+    G.nozzles.forEach((nu, n) => {
+      for (let j = 0; j < N * cur.spray; j++) {
+        const ph = (t * 1.3 + rnd(n * 50 + j)) % 1, ang = (rnd(j * 13 + n) - .5) * 1.25;
+        const [x, y] = M(m, nu + Math.sin(ang) * ph * 1.05, 1.4 + ph * 1.75);
+        ctx.globalAlpha = (1 - ph) * .95; ctx.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
+      }
+    });
+  }
+  if (cur.rain > .01) {
+    ctx.strokeStyle = '#bfe6ff'; ctx.lineWidth = 1.8;
+    for (let j = 0; j < 70 * cur.rain; j++) {
+      const ph = (t * .9 + rnd(j * 3.3)) % 1, u = .5 + rnd(j * 7.7) * 7, v = 5.7 + ph * 2.25;
+      const [x, y] = M(m, u, v), [x2, y2] = M(m, u, v + .2);
+      ctx.globalAlpha = .8 * Math.min(1, (1 - ph) * 4); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = .9; ctx.strokeStyle = '#d8f2ff'; ctx.lineWidth = 2; ctx.beginPath();
+  for (let u = .32; u <= 7.68; u += .2) { const [x, y] = M(m, u, 8.02 + .05 * Math.sin(u * 5 + t * 3)); u === .32 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+  ctx.stroke();
+  if (cur.air > .01) {
+    ctx.strokeStyle = '#4f7da3'; ctx.lineWidth = 2.4; ctx.lineCap = ctx.lineJoin = 'round';
+    for (let j = 0; j < 7; j++) {
+      const ph = (t * .5 * Math.min(1.6, cur.fan) + j / 7) % 1, y = -.3 + rnd(j * 5) * 6.6, z = 1.7 + rnd(j * 11) * 2;
+      const [x1, y1] = P(24 - ph * 3.6, y, z), [x0, y0] = P(24.9 - ph * 3.6, y, z);
+      ctx.globalAlpha = Math.sin(Math.PI * ph) * cur.air * .9;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.moveTo(x1 + 7, y1 - 1); ctx.lineTo(x1, y1); ctx.lineTo(x1 + 3, y1 + 7); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function hotAir(t, a) {
+  if (a <= 0.01) return;
+  ctx.save();
+  G.fansClosed.forEach(([fx, fy], i) => {
+    for (let j = 0; j < 9; j++) {
+      const ph = (t * .45 * Math.min(1.8, a) + rnd(i * 17 + j)) % 1, x = fx + (rnd(j * 3 + i) - .5) * 44 + Math.sin(t * 2 + j) * 5, y = fy - 10 - ph * 170, r = 8 + ph * 22;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,140,40,.5)'); g.addColorStop(1, 'rgba(255,140,40,0)');
+      ctx.globalAlpha = Math.sin(Math.PI * ph) * clamp(a, 0, 1); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    }
+    const ph = (t * .7 + i * .33) % 1, y = fy - 30 - ph * 70;
+    ctx.globalAlpha = Math.sin(Math.PI * ph) * clamp(a, 0, 1) * .9; ctx.fillStyle = '#ff8a1f';
+    ctx.beginPath(); ctx.moveTo(fx, y - 26); ctx.lineTo(fx + 16, y - 6); ctx.lineTo(fx + 6, y - 6); ctx.lineTo(fx + 6, y + 18); ctx.lineTo(fx - 6, y + 18); ctx.lineTo(fx - 6, y - 6); ctx.lineTo(fx - 16, y - 6); ctx.closePath(); ctx.fill();
+  });
+  ctx.restore();
+}
+
+let last = performance.now(), T = 0, fanA = 0, frameN = 0;
+function draw(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (!RM) T += dt;
+  const e = 1 - Math.pow(.02, dt);
+  KEYS.forEach(q => cur[q] = lerp(cur[q], tgt[q], e));
+  const fT = st.focus || [800, 450, 1400, 900];
+  for (let i = 0; i < 4; i++) foc[i] = lerp(foc[i], fT[i], e);
+  st.spot = lerp(st.spot, st.focus ? 1 : 0, e);
+  if (!RM) fanA += dt * (40 + 200 * Math.min(1.6, cur.fan));
+  $('thv').style.left = (10 + 80 * clamp(cur.heat / (cur.heat + cur.cool + .001), 0, 1)) + '%';
+  $('tht').textContent = cur.heat > cur.cool ? 'quente' : 'resfriado';
+
+  if (loaded === 3 && cv.width) {
+    ctx.setTransform(dpr * k, 0, 0, dpr * k, -V[0] * dpr * k, -V[1] * dpr * k);
+    const open = st.circ === 'open';
+    ctx.drawImage(open ? img.bg_open : img.bg_closed, 0, 0, 1600, 900);
+    const [dx, dy, dw, dh] = G.sprites.dc;
+    spr('cool', 0, dx, dy, dw, dh, cur.cool * .9);
+    spr('hot', 0, dx, dy, dw, dh, cur.heat);
+    spr('led', Math.floor(T * 3), dx, dy, dw, dh, 1);
+    wisps(T, cur.wisp);
+    const pp = G[open ? 'open' : 'closed'].pipes;
+    if (open) { fluid(pp.makeup, '#22c1ee', cur.mk, T); tower(T); }
+    fluid(pp.hot, '#ff4b2b', cur.hot, T);
+    fluid(pp.cold, '#1f8bff', cur.cold, T);
+    if (!open) coilFluid(T, cur.coil);
+    const fb = G.sprites.fan.box, fi = Math.floor(((fanA % 60) + 60) % 60 / 6);
+    if (open) {
+      spr('fan', fi, fb[0], fb[1], fb[2], fb[3]);
+      const [sx, sy] = G.stackTop;
+      for (let j = 0; j < 2; j++) spr('steam', Math.floor(T * 7 + j * 6) % 12, sx - 176 + j * 34, sy - 370 - j * 36, 352, 396, cur.steam * (j ? .7 : 1));
+    } else {
+      const sc = 1.06 / G.sprites.fan.r;
+      G.fansClosed.forEach(([fx, fy], i) => { const w = fb[2] * sc, h = fb[3] * sc; spr('fan', (fi + i * 3) % 10, fx - w / 2, fy - h / 2, w, h); });
+      hotAir(T, cur.air);
+    }
+    if (st.spot > .01) {
+      octx.setTransform(dpr * k, 0, 0, dpr * k, -V[0] * dpr * k, -V[1] * dpr * k); octx.clearRect(0, 0, 1600, 900);
+      octx.globalCompositeOperation = 'source-over'; octx.fillStyle = `rgba(14,18,22,${.5 * st.spot})`; octx.fillRect(0, 0, 1600, 900);
+      octx.globalCompositeOperation = 'destination-out';
+      octx.save(); octx.translate(foc[0], foc[1]); octx.scale(1, foc[3] / foc[2]);
+      const g = octx.createRadialGradient(0, 0, 0, 0, 0, foc[2]); g.addColorStop(0, '#000'); g.addColorStop(.62, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      octx.fillStyle = g; octx.beginPath(); octx.arc(0, 0, foc[2], 0, 7); octx.fill(); octx.restore();
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(off, 0, 0);
+    }
+  }
+  requestAnimationFrame(draw);
+}
+
+let m0 = 'pres'; try { m0 = localStorage.getItem('dcMode') || 'pres'; } catch (e) {}
+updSim(); setMode(m0 === 'exp' ? 'exp' : 'pres');
+requestAnimationFrame(t => { last = t; draw(t); });
+}
+</script>
+</body>
+</html>
